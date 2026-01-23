@@ -1088,7 +1088,7 @@ class Keyboard extends Dialog {
                 } else if (i.code == 42 || i.code == 54) {
                     this.shiftButtons.push(keyBtn)
                 }
-                currentGrid.attach(keyBtn, c, 5 + r, (("width" in keydef) ? keydef.width : 1) * 2, r == 0 ? 3 : (("height" in keydef) ? keydef.height : 1) * 4)
+                currentGrid.attach(keyBtn, c, 1 + r, (("width" in keydef) ? keydef.width : 1) * 2, r == 0 ? 3 : (("height" in keydef) ? keydef.height : 1) * 4)
                 keyBtn.visible = true
                 c += (("width" in keydef) ? keydef.width : 1) * 2
                 this.keys.push(keyBtn)
@@ -1119,7 +1119,7 @@ class Keyboard extends Dialog {
             if (!topBtnWidth) topBtnWidth = ((("width" in kRow[kRow.length - 1]) && ("key" in kRow[kRow.length - 1])) ? kRow[kRow.length - 1].width : 1)
             const size = c;
             if (!rowSize) rowSize = size;
-            r += r == 0 ? 3 : 4
+            r += 4
         }
 
         if (left != null) {
@@ -1146,93 +1146,6 @@ class Keyboard extends Dialog {
                 right.add_style_class_name("regular");
             }
 
-            let mvBtnStartLeft = 2 * topBtnWidth
-            let mvBtnEndRight = 2 * topBtnWidth
-
-            if (currentLayout[currentLayout.length - 1].settings) {
-                const settingsBtn = new St.Button({
-                    x_expand: true,
-                    y_expand: true
-                })
-                settingsBtn.add_style_class_name("settings_btn")
-                settingsBtn.add_style_class_name("key")
-                settingsBtn.connect("button-press-event", () => {
-                    this.settingsOpenFunction();
-                })
-                settingsBtn.connect("touch-event", () => {
-                    if (Clutter.get_current_event().type() == Clutter.EventType.TOUCH_BEGIN)
-                        this.settingsOpenFunction();
-                })
-                this.keys.push(settingsBtn)
-                gridLeft.attach(settingsBtn, 0, 0, 2 * topBtnWidth, 3)
-            } else {
-                mvBtnStartLeft = 0
-            }
-
-            if (currentLayout[currentLayout.length - 1].close) {
-                const closeBtn = new St.Button({
-                    x_expand: true,
-                    y_expand: true
-                })
-                closeBtn.add_style_class_name("close_btn")
-                closeBtn.add_style_class_name("key")
-                closeBtn.connect("button-press-event", () => {
-                    this.close();
-                    this.closedFromButton = true;
-                })
-                closeBtn.connect("touch-event", () => {
-                    if (Clutter.get_current_event().type() == Clutter.EventType.TOUCH_BEGIN) {
-                        this.close();
-                        this.closedFromButton = true;
-                    }
-                })
-                gridRight.attach(closeBtn, (rowSize - 2 * topBtnWidth), 0, 2 * topBtnWidth, 3)
-                this.keys.push(closeBtn)
-            } else {
-                mvBtnEndRight = 0
-            }
-
-            let moveHandleLeft = new St.Button({
-                x_expand: true,
-                y_expand: true
-            })
-            moveHandleLeft.clear_actions()
-            moveHandleLeft.add_style_class_name("moveHandle")
-            moveHandleLeft.set_style("font-size: " + this.settings.get_int("font-size-px") + "px; border-radius: " + (this.settings.get_boolean("round-key-corners") ? "5px" : "0") + "; background-size: " + this.settings.get_int("font-size-px") + "px; font-weight: " + (this.settings.get_boolean("font-bold") ? "bold" : "normal") + "; border: " + this.settings.get_int("border-spacing-px") + "px solid transparent;");
-            if (this.lightOrDark()) {
-                moveHandleLeft.add_style_class_name("inverted");
-            } else {
-                moveHandleLeft.add_style_class_name("regular");
-            }
-
-            moveHandleLeft.connect("event", (actor, event) => {
-                if (event.type() == Clutter.EventType.BUTTON_PRESS || event.type() == Clutter.EventType.TOUCH_BEGIN) {
-                    this.draggable = this.settings.get_boolean("enable-drag");
-                }
-                this.event(event, false)
-            })
-            gridLeft.attach(moveHandleLeft, mvBtnStartLeft, 0, (halfSize - mvBtnStartLeft), 3)
-
-            let moveHandleRight = new St.Button({
-                x_expand: true,
-                y_expand: true
-            })
-            moveHandleRight.clear_actions()
-            moveHandleRight.add_style_class_name("moveHandle")
-            moveHandleRight.set_style("font-size: " + this.settings.get_int("font-size-px") + "px; border-radius: " + (this.settings.get_boolean("round-key-corners") ? "5px" : "0") + "; background-size: " + this.settings.get_int("font-size-px") + "px; font-weight: " + (this.settings.get_boolean("font-bold") ? "bold" : "normal") + "; border: " + this.settings.get_int("border-spacing-px") + "px solid transparent;");
-            if (this.lightOrDark()) {
-                moveHandleRight.add_style_class_name("inverted");
-            } else {
-                moveHandleRight.add_style_class_name("regular");
-            }
-
-            moveHandleRight.connect("event", (actor, event) => {
-                if (event.type() == Clutter.EventType.BUTTON_PRESS || event.type() == Clutter.EventType.TOUCH_BEGIN) {
-                    this.draggable = this.settings.get_boolean("enable-drag");
-                }
-                this.event(event, false)
-            })
-            gridRight.attach(moveHandleRight, halfSize, 0, (rowSize - halfSize - mvBtnEndRight), 3)
             gridLeft.attach(new St.Widget({ x_expand: true, y_expand: true }), 0, 3, halfSize, 1)
             gridRight.attach(new St.Widget({ x_expand: true, y_expand: true }), halfSize, 3, (rowSize - halfSize), 1)
         } else {
@@ -1251,75 +1164,6 @@ class Keyboard extends Dialog {
             } else {
                 this.box.add_style_class_name("regular");
             }
-
-            let mvBtnStartLeft = 2 * topBtnWidth
-            let mvBtnEndRight = 2 * topBtnWidth
-
-            if (currentLayout[currentLayout.length - 1].settings) {
-                const settingsBtn = new St.Button({
-                    x_expand: true,
-                    y_expand: true
-                })
-                settingsBtn.add_style_class_name("settings_btn")
-                settingsBtn.add_style_class_name("key")
-                settingsBtn.connect("button-press-event", () => {
-                    this.settingsOpenFunction();
-                })
-                settingsBtn.connect("touch-event", () => {
-                    if (Clutter.get_current_event().type() == Clutter.EventType.TOUCH_BEGIN)
-                        this.settingsOpenFunction();
-                })
-                this.keys.push(settingsBtn)
-                grid.attach(settingsBtn, 0, 0, 2 * topBtnWidth, 3)
-            } else {
-                mvBtnStartLeft = 0
-            }
-            if (currentLayout[currentLayout.length - 1].close) {
-                const closeBtn = new St.Button({
-                    x_expand: true,
-                    y_expand: true
-                })
-                closeBtn.add_style_class_name("close_btn")
-                closeBtn.add_style_class_name("key")
-                closeBtn.connect("button-press-event", () => {
-                    this.close();
-                    this.closedFromButton = true;
-                })
-                closeBtn.connect("touch-event", () => {
-                    if (Clutter.get_current_event().type() == Clutter.EventType.TOUCH_BEGIN) {
-                        this.close();
-                        this.closedFromButton = true;
-                    }
-                })
-                grid.attach(closeBtn, (rowSize - 2 * topBtnWidth), 0, 2 * topBtnWidth, 3)
-                this.keys.push(closeBtn)
-            } else {
-                mvBtnEndRight = 0;
-            }
-
-            // [insert handwriting 10]
-
-            let moveHandle = new St.Button({
-                x_expand: true,
-                y_expand: true
-            })
-            moveHandle.clear_actions();
-            moveHandle.add_style_class_name("moveHandle")
-            moveHandle.set_style("font-size: " + this.settings.get_int("font-size-px") + "px; border-radius: " + (this.settings.get_boolean("round-key-corners") ? "5px" : "0") + "; background-size: " + this.settings.get_int("font-size-px") + "px; font-weight: " + (this.settings.get_boolean("font-bold") ? "bold" : "normal") + "; border: " + this.settings.get_int("border-spacing-px") + "px solid transparent;");
-            if (this.lightOrDark()) {
-                moveHandle.add_style_class_name("inverted");
-            } else {
-                moveHandle.add_style_class_name("regular");
-            }
-
-            moveHandle.connect("event", (actor, event) => {
-                if (event.type() == Clutter.EventType.BUTTON_PRESS || event.type() == Clutter.EventType.TOUCH_BEGIN) {
-                    this.draggable = this.settings.get_boolean("enable-drag");
-                }
-                this.event(event, false)
-            })
-            grid.attach(moveHandle, mvBtnStartLeft, 0, (rowSize - mvBtnStartLeft - mvBtnEndRight), 3) // [insert handwriting 11]
-            grid.attach(new St.Widget({ x_expand: true, y_expand: true }), 0, 3, rowSize, 1)
         }
 
         this.keys.forEach(item => {
