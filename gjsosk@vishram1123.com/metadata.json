@@ -2,6 +2,7 @@
     "description": "A new Onscreen Keyboard built using GNOME JS",
     "gettext-domain": "gjsosk@vishram1123.com",
     "name": "GJS OSK",
+    "session-modes":  [ "unlock-dialog", "user" ],
     "settings-schema": "org.gnome.shell.extensions.gjsosk",
     "shell-version": [
         "45",
