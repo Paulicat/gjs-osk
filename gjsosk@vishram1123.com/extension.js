@@ -22,6 +22,9 @@ if (major < 49) {
 }
 import { Extension, gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
+// Clutter.get_default_backend() was removed in GNOME 51
+const getSeat = () => (Clutter.get_default_backend?.() ?? global.stage.context.get_backend()).get_default_seat();
+
 const State = {
     OPENED: 0,
     CLOSED: 1,
@@ -375,13 +378,21 @@ export default class GjsOskExtension extends Extension {
         }
         refresh()
 
+        this.lastDeviceHandler = global.backend.connect('last-device-changed', (_backend, device) => {
+            const type = device.get_device_type();
+            if (type === Clutter.InputDeviceType.KEYBOARD_DEVICE)
+                return;
+            const mode = this.settings.get_boolean("indicator-enabled") ? this.settings.get_int("enable-tap-gesture") : 0;
+            this.lastInputMethod = mode === 2 || (mode === 1 && type === Clutter.InputDeviceType.TOUCHSCREEN_DEVICE);
+        });
+
         this._originalLastDeviceIsTouchscreen = KeyboardUI.KeyboardManager.prototype._lastDeviceIsTouchscreen;
         KeyboardUI.KeyboardManager.prototype._lastDeviceIsTouchscreen = () => { return false };
 
         this._indicator = null;
         this.openInterval = null;
         if (this.settings.get_boolean("indicator-enabled")) {
-            this._indicator = new PanelMenu.Button(0.0, "GJS OSK Indicator", false);
+            this._indicator = new PanelMenu.Button(0.0, "GJS OSK Indicator", true);
             let icon = new St.Icon({
                 gicon: new Gio.ThemedIcon({
                     name: 'input-keyboard-symbolic'
@@ -432,7 +443,7 @@ export default class GjsOskExtension extends Extension {
                     this._indicator.destroy();
                     this._indicator = null;
                 }
-                this._indicator = new PanelMenu.Button(0.0, "GJS OSK Indicator", false);
+                this._indicator = new PanelMenu.Button(0.0, "GJS OSK Indicator", true);
                 let icon = new St.Icon({
                     gicon: new Gio.ThemedIcon({
                         name: 'input-keyboard-symbolic'
@@ -467,6 +478,8 @@ export default class GjsOskExtension extends Extension {
     }
 
     disable() {
+        global.backend.disconnect(this.lastDeviceHandler);
+        this.lastDeviceHandler = null;
         this.gnomeKeyboardSettings.disconnect(this.isGnomeKeyboardEnabledHandler)
         this.gnomeKeyboardSettings.set_boolean('screen-keyboard-enabled', this.isGnomeKeyboardEnabled);
 
@@ -529,10 +542,12 @@ class Keyboard extends Dialog {
 
     _init(settings, extensionObject) {
         this.settingsOpenFunction = extensionObject.openPrefs
-        this.inputDevice = Clutter.get_default_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+        this.inputDevice = getSeat().create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
         this.settings = settings;
         let monitor = Main.layoutManager.monitors[currentMonitorId] ?? Main.layoutManager.primaryMonitor;
-        super._init(Main.uiGroup, 'db-keyboard-content');
+        // GNOME 51+: mutter keeps actors in this group clickable during modal grabs
+        // (run dialog, lock screen, polkit prompts). Older shells use uiGroup.
+        super._init(global.compositor.get_input_panel_group?.() ?? Main.uiGroup, 'db-keyboard-content');
         this.box = new St.Widget({
             reactive: true,
             layout_manager: new Clutter.GridLayout({
@@ -649,7 +664,8 @@ class Keyboard extends Dialog {
             this.bottomDragAction = null;
         }
         this._oldMaybeHandleEvent = Main.keyboard.maybeHandleEvent
-        Main.keyboard.maybeHandleEvent = (e) => {
+        // Removed in GNOME 51; only hook it where the shell still calls it
+        if (this._oldMaybeHandleEvent) Main.keyboard.maybeHandleEvent = (e) => {
             let lastInputMethod = [e.type() == 11, e.type() == 11, e.type() == 7 || e.type() == 11][this.settings.get_boolean("indicator-enabled") ? this.settings.get_int("enable-tap-gesture") : 0]
             let ac = global.stage.get_event_actor(e)
             if (this.contains(ac)) {
@@ -664,7 +680,8 @@ class Keyboard extends Dialog {
     }
 
     destroy() {
-        Main.keyboard.maybeHandleEvent = this._oldMaybeHandleEvent
+        if (this._oldMaybeHandleEvent)
+            Main.keyboard.maybeHandleEvent = this._oldMaybeHandleEvent
         if (this.oldBottomDragAction !== null && this.oldBottomDragAction instanceof Clutter.Action && EdgeDragAction != null) {
             global.stage.remove_action_by_name('osk')
             global.stage.add_action_full('osk', Clutter.EventPhase.CAPTURE, this.oldBottomDragAction)
@@ -805,7 +822,7 @@ class Keyboard extends Dialog {
         if (this.updateNumLock) this.updateNumLock()
         if (noPrep == null || !noPrep) {
             this.prevKeyFocus = global.stage.key_focus
-            this.inputDevice = Clutter.get_default_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+            this.inputDevice = getSeat().create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
             this.state = State.OPENING
             this.show();
         }
@@ -1074,13 +1091,13 @@ class Keyboard extends Dialog {
                 keyBtn.add_style_class_name('key')
                 keyBtn.char = i
                 if (i.code == 58) {
-                    this.keymap = Clutter.get_default_backend().get_default_seat().get_keymap()
+                    this.keymap = getSeat().get_keymap()
                     this.capsLockConnect = this.keymap.connect("state-changed", (a, e) => {
                         this.setCapsLock(keyBtn, this.keymap.get_caps_lock_state())
                     })
                     this.updateCapsLock = () => this.setCapsLock(keyBtn, this.keymap.get_caps_lock_state())
                 } else if (i.code == 69) {
-                    this.keymap = Clutter.get_default_backend().get_default_seat().get_keymap()
+                    this.keymap = getSeat().get_keymap()
                     this.numLockConnect = this.keymap.connect("state-changed", (a, e) => {
                         this.setNumLock(keyBtn, this.keymap.get_num_lock_state())
                     })
